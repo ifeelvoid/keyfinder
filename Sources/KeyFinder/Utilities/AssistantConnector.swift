@@ -5,16 +5,15 @@ import Foundation
 /// is kept, and the original file is copied to `<name>.keyfinder-backup` before the first edit.
 struct AssistantConnector {
     enum Assistant: String, CaseIterable, Identifiable {
-        case claudeDesktop, chatGPT, claudeCode, cursor, vsCode
+        case claude, chatGPT, grokBuild, vsCode
 
         var id: String { rawValue }
 
         var name: String {
             switch self {
-            case .claudeDesktop: return "Claude"
+            case .claude: return "Claude"
             case .chatGPT: return "ChatGPT and Codex"
-            case .claudeCode: return "Claude Code"
-            case .cursor: return "Cursor"
+            case .grokBuild: return "Grok Build"
             case .vsCode: return "VS Code"
             }
         }
@@ -22,33 +21,46 @@ struct AssistantConnector {
         /// What the user has to do after connecting for the assistant to pick KeyFinder up.
         var finishStep: String {
             switch self {
-            case .claudeDesktop: return "Quit and reopen Claude to finish."
+            case .claude: return "Quit and reopen Claude (and start a new Claude Code session) to finish."
             case .chatGPT: return "Quit and reopen ChatGPT (or start a new Codex session) to finish."
-            case .claudeCode: return "Start a new Claude Code session to finish."
-            case .cursor: return "Restart Cursor to finish."
+            case .grokBuild: return "Start a new Grok Build session to finish."
             case .vsCode: return "Reload VS Code to finish."
             }
         }
 
-        var bundleIdentifiers: [String] {
+        /// Every settings file the assistant reads. Claude's chat and its Code tab (or the
+        /// `claude` command) keep separate files, so one row connects both.
+        func configFiles(home: URL) -> [ConfigFile] {
             switch self {
-            case .claudeDesktop: return ["com.anthropic.claudefordesktop"]
-            case .chatGPT: return ["com.openai.chat", "com.openai.codex"]
-            case .claudeCode: return []
-            case .cursor: return ["com.todesktop.230313mzl4w4u92"]
-            case .vsCode: return ["com.microsoft.VSCode"]
+            case .claude:
+                return [ConfigFile(url: home.appendingPathComponent("Library/Application Support/Claude/claude_desktop_config.json"),
+                                   format: .json(serversKey: "mcpServers", stdioType: false),
+                                   detection: .app(["com.anthropic.claudefordesktop"])),
+                        ConfigFile(url: home.appendingPathComponent(".claude.json"),
+                                   format: .json(serversKey: "mcpServers", stdioType: true), detection: .file)]
+            case .chatGPT:
+                // The current ChatGPT app is built on Codex and reads Codex's settings.
+                return [ConfigFile(url: home.appendingPathComponent(".codex/config.toml"), format: .toml,
+                                   detection: .appOrFolder(["com.openai.chat", "com.openai.codex"]))]
+            case .grokBuild:
+                return [ConfigFile(url: home.appendingPathComponent(".grok/config.toml"), format: .toml,
+                                   detection: .appOrFolder([]))]
+            case .vsCode:
+                return [ConfigFile(url: home.appendingPathComponent("Library/Application Support/Code/User/mcp.json"),
+                                   format: .json(serversKey: "servers", stdioType: true),
+                                   detection: .appOrFolder(["com.microsoft.VSCode"]))]
             }
         }
+    }
 
-        func configURL(home: URL) -> URL {
-            switch self {
-            case .claudeDesktop: return home.appendingPathComponent("Library/Application Support/Claude/claude_desktop_config.json")
-            case .chatGPT: return home.appendingPathComponent(".codex/config.toml")
-            case .claudeCode: return home.appendingPathComponent(".claude.json")
-            case .cursor: return home.appendingPathComponent(".cursor/mcp.json")
-            case .vsCode: return home.appendingPathComponent("Library/Application Support/Code/User/mcp.json")
-            }
-        }
+    struct ConfigFile {
+        enum Format { case json(serversKey: String, stdioType: Bool), toml }
+        /// How to tell the assistant is installed: its app, the file itself, or the file's folder.
+        enum Detection { case app([String]), file, appOrFolder([String]) }
+
+        let url: URL
+        let format: Format
+        let detection: Detection
     }
 
     enum Status: Equatable {
@@ -57,7 +69,7 @@ struct AssistantConnector {
         case connected
         /// Connected to a different copy of the server, for example an older KeyFinder.
         case outdated(String)
-        /// The config file exists but is not plain JSON/TOML KeyFinder can safely edit.
+        /// A config file exists but is not plain JSON/TOML KeyFinder can safely edit.
         case unreadable
     }
 
@@ -68,7 +80,7 @@ struct AssistantConnector {
         var errorDescription: String? {
             switch self {
             case let .unreadable(url):
-                return "KeyFinder could not safely read \(url.path), so it was left unchanged. Add KeyFinder by hand using docs/AI-ASSISTANT.md."
+                return "KeyFinder could not safely read \(url.path), so nothing was changed. Add KeyFinder by hand using docs/AI-ASSISTANT.md."
             case let .notInstalled(name):
                 return "\(name) does not appear to be installed."
             }
@@ -84,71 +96,88 @@ struct AssistantConnector {
 
     private var fileManager: FileManager { .default }
 
-    func isInstalled(_ assistant: Assistant) -> Bool {
-        if assistant.bundleIdentifiers.contains(where: isAppInstalled) { return true }
-        let config = assistant.configURL(home: home)
-        // Claude Code has no app bundle; its user config file is the sign it is installed.
-        return assistant == .claudeCode ? fileManager.fileExists(atPath: config.path)
-            : fileManager.fileExists(atPath: config.deletingLastPathComponent().path)
+    /// The assistant's settings files that belong to something installed on this Mac.
+    func installedFiles(_ assistant: Assistant) -> [ConfigFile] {
+        assistant.configFiles(home: home).filter { file in
+            switch file.detection {
+            case let .app(ids): return ids.contains(where: isAppInstalled)
+            case .file: return fileManager.fileExists(atPath: file.url.path)
+            case let .appOrFolder(ids):
+                return ids.contains(where: isAppInstalled)
+                    || fileManager.fileExists(atPath: file.url.deletingLastPathComponent().path)
+            }
+        }
     }
 
     func status(_ assistant: Assistant) -> Status {
-        guard isInstalled(assistant) else { return .notInstalled }
-        let url = assistant.configURL(home: home)
-        guard fileManager.fileExists(atPath: url.path) else { return .notConnected }
-        guard let command = try? currentCommand(assistant, at: url) else { return .unreadable }
-        guard let command else { return .notConnected }
-        return command == serverPath ? .connected : .outdated(command)
+        let files = installedFiles(assistant)
+        guard !files.isEmpty else { return .notInstalled }
+        var statuses: [Status] = []
+        for file in files {
+            guard fileManager.fileExists(atPath: file.url.path) else { statuses.append(.notConnected); continue }
+            guard let command = try? currentCommand(file) else { return .unreadable }
+            guard let command else { statuses.append(.notConnected); continue }
+            statuses.append(command == serverPath ? .connected : .outdated(command))
+        }
+        if let outdated = statuses.first(where: { if case .outdated = $0 { return true }; return false }) { return outdated }
+        return statuses.allSatisfy { $0 == .connected } ? .connected : .notConnected
     }
 
     func connect(_ assistant: Assistant) throws {
-        guard isInstalled(assistant) else { throw ConnectError.notInstalled(assistant.name) }
-        try edit(assistant) { assistant == .chatGPT ? Self.tomlSetting($0, command: serverPath)
-                                                    : try jsonSetting($0, assistant: assistant, add: true) }
+        let files = installedFiles(assistant)
+        guard !files.isEmpty else { throw ConnectError.notInstalled(assistant.name) }
+        try edit(files) { file, data in try setting(data, file: file, add: true) }
     }
 
     func disconnect(_ assistant: Assistant) throws {
-        let url = assistant.configURL(home: home)
-        guard fileManager.fileExists(atPath: url.path) else { return }
-        try edit(assistant) { assistant == .chatGPT ? Self.tomlSetting($0, command: nil)
-                                                    : try jsonSetting($0, assistant: assistant, add: false) }
+        let files = assistant.configFiles(home: home).filter { fileManager.fileExists(atPath: $0.url.path) }
+        try edit(files) { file, data in try setting(data, file: file, add: false) }
     }
 
     // MARK: - File handling
 
-    private func edit(_ assistant: Assistant, _ transform: (Data?) throws -> Data) throws {
-        let url = assistant.configURL(home: home)
-        let existing = fileManager.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
-        let updated: Data
-        do { updated = try transform(existing) } catch { throw ConnectError.unreadable(url) }
-        guard updated != existing else { return }
-        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let permissions = (try? fileManager.attributesOfItem(atPath: url.path))?[.posixPermissions]
-        if existing != nil {
-            let backup = url.appendingPathExtension("keyfinder-backup")
-            if !fileManager.fileExists(atPath: backup.path) { try fileManager.copyItem(at: url, to: backup) }
+    private func setting(_ data: Data?, file: ConfigFile, add: Bool) throws -> Data {
+        switch file.format {
+        case .toml: return Self.tomlSetting(data, command: add ? serverPath : nil)
+        case let .json(key, stdioType): return try jsonSetting(data, serversKey: key, stdioType: stdioType, add: add)
         }
-        try updated.write(to: url, options: .atomic)
-        if let permissions { try fileManager.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path) }
     }
 
-    private func currentCommand(_ assistant: Assistant, at url: URL) throws -> String?? {
-        let data = try Data(contentsOf: url)
-        if assistant == .chatGPT {
-            guard let text = String(data: data, encoding: .utf8) else { throw ConnectError.unreadable(url) }
-            return .some(Self.tomlCommand(in: text))
+    /// Works out every file's new contents first, so one unreadable file leaves all of them untouched.
+    private func edit(_ files: [ConfigFile], _ transform: (ConfigFile, Data?) throws -> Data) throws {
+        var pending: [(url: URL, existing: Data?, updated: Data)] = []
+        for file in files {
+            let existing = fileManager.fileExists(atPath: file.url.path) ? try Data(contentsOf: file.url) : nil
+            let updated: Data
+            do { updated = try transform(file, existing) } catch { throw ConnectError.unreadable(file.url) }
+            if updated != existing { pending.append((file.url, existing, updated)) }
         }
-        let root = try Self.jsonObject(data)
-        let servers = root[Self.serversKey(assistant)] as? [String: Any]
-        let entry = servers?[Self.serverName] as? [String: Any]
-        return .some(entry?["command"] as? String)
+        for (url, existing, updated) in pending {
+            try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let permissions = (try? fileManager.attributesOfItem(atPath: url.path))?[.posixPermissions]
+            if existing != nil {
+                let backup = url.appendingPathExtension("keyfinder-backup")
+                if !fileManager.fileExists(atPath: backup.path) { try fileManager.copyItem(at: url, to: backup) }
+            }
+            try updated.write(to: url, options: .atomic)
+            if let permissions { try fileManager.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path) }
+        }
+    }
+
+    private func currentCommand(_ file: ConfigFile) throws -> String?? {
+        let data = try Data(contentsOf: file.url)
+        switch file.format {
+        case .toml:
+            guard let text = String(data: data, encoding: .utf8) else { throw ConnectError.unreadable(file.url) }
+            return .some(Self.tomlCommand(in: text))
+        case let .json(key, _):
+            let servers = try Self.jsonObject(data)[key] as? [String: Any]
+            let entry = servers?[Self.serverName] as? [String: Any]
+            return .some(entry?["command"] as? String)
+        }
     }
 
     // MARK: - JSON assistants
-
-    private static func serversKey(_ assistant: Assistant) -> String {
-        assistant == .vsCode ? "servers" : "mcpServers"
-    }
 
     private static func jsonObject(_ data: Data) throws -> [String: Any] {
         if data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) { return [:] }
@@ -158,13 +187,12 @@ struct AssistantConnector {
         return object
     }
 
-    private func jsonSetting(_ data: Data?, assistant: Assistant, add: Bool) throws -> Data {
+    private func jsonSetting(_ data: Data?, serversKey key: String, stdioType: Bool, add: Bool) throws -> Data {
         var root = try data.map(Self.jsonObject) ?? [:]
-        let key = Self.serversKey(assistant)
         var servers = root[key] as? [String: Any] ?? [:]
         if add {
             var entry: [String: Any] = ["command": serverPath, "args": [String]()]
-            if assistant == .claudeCode || assistant == .vsCode { entry["type"] = "stdio" }
+            if stdioType { entry["type"] = "stdio" }
             servers[Self.serverName] = entry
         } else {
             guard servers[Self.serverName] != nil else { return data ?? Data() }
@@ -174,7 +202,7 @@ struct AssistantConnector {
         return try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .withoutEscapingSlashes])
     }
 
-    // MARK: - ChatGPT / Codex (TOML)
+    // MARK: - ChatGPT / Codex and Grok Build (TOML)
 
     private static let tomlHeader = "[mcp_servers.\(serverName)]"
 

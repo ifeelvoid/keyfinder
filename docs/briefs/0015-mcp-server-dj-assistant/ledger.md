@@ -257,3 +257,14 @@ Strict chain a → b → c → d. Phase e can run in parallel with b–d once it
 - 2026-11-16 — Alexander: "Yes, replace it." Corrected DMG uploaded over the v3.2.0 asset
   (`gh release upload --clobber`); GitHub digest sha256:ca098ed8… matches. Release notes'
   checksum updated with a one-line note on the replacement.
+- 2026-12-01 — Alexander: "Claude is in there twice… Cursor is now called Grok build."
+  Connect window merged "Claude" and "Claude Code" into one **Claude** row that writes both
+  `claude_desktop_config.json` (if the Claude app is installed) and `~/.claude.json` (if it
+  exists); edits are computed for all files first, so one unreadable file changes none.
+  **Cursor** replaced by **Grok Build** (`~/.grok/config.toml`, same TOML format as Codex;
+  shown when `~/.grok` exists). The Grok desktop app uses cloud-side MCP servers and is not
+  connectable locally. `Tests/AssistantConnectorRegressions.swift`: PASS. Docs updated.
+  ChatGPT finding: `codex mcp list` from ChatGPT.app's bundled CLI shows keyfinder enabled at
+  the /Applications path; a live tool call inside ChatGPT has never been observed.
+  Found on this Mac: `claude_desktop_config.json` has no keyfinder entry (cause unknown);
+  `grok mcp list` shows no servers.

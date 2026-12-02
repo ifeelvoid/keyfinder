@@ -1,7 +1,7 @@
 # Use KeyFinder with an AI assistant
 
 KeyFinder includes `keyfinder-mcp`, a Model Context Protocol (MCP) server. An AI assistant
-that supports MCP (the ChatGPT desktop app, Claude Desktop, Codex, Cursor) can call it to
+that supports MCP (Claude, the ChatGPT desktop app, Codex, Grok Build, VS Code) can call it to
 analyze your music and act as a DJ and production assistant:
 
 - "Build a 60-minute set from my Techno folder that peaks around minute 40."
@@ -21,8 +21,8 @@ The server is at:
 ## Connect in one click
 
 Open KeyFinder and choose **KeyFinder → Connect AI Assistants…**. Every assistant on your Mac
-is listed: Claude, ChatGPT and Codex, Claude Code, Cursor and VS Code. Click **Connect** next
-to one, then quit and reopen that assistant. KeyFinder adds only its own entry to the
+is listed: Claude, ChatGPT and Codex, Grok Build and VS Code. The Claude row covers both the
+Claude app and Claude Code. Click **Connect** next to one, then quit and reopen that assistant. KeyFinder adds only its own entry to the
 assistant's settings and saves a backup of the original file next to it
 (`….keyfinder-backup`). **Update** appears if the assistant points at another copy of
 KeyFinder; **Disconnect** removes the entry again.
@@ -61,6 +61,18 @@ Open **Settings → Developer → Edit Config** and add KeyFinder to
 }
 ```
 
+### Grok Build
+
+Add KeyFinder to `~/.grok/config.toml`, then start a new Grok Build session:
+
+```toml
+[mcp_servers.keyfinder]
+command = "/Applications/KeyFinder.app/Contents/MacOS/keyfinder-mcp"
+args = []
+```
+
+The Grok desktop app runs its tools in the cloud and cannot reach programs on your Mac.
+
 ## Choosing which folders assistants can read
 
 Open **KeyFinder → Settings… → AI Assistant** (⌘,). Click **Add Folder…** to allow a folder
@@ -83,7 +95,7 @@ assistant may control Finder: click **OK**.
 
 Dropping an audio file into a chat window does not work the same way: Claude and ChatGPT
 upload dropped files to the cloud, where KeyFinder cannot see them. In Claude Code, Codex,
-Cursor and VS Code, dropping a file pastes its path, which works if the file is in an allowed
+Grok Build and VS Code, dropping a file pastes its path, which works if the file is in an allowed
 folder.
 
 ## What the assistant can do

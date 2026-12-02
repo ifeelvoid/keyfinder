@@ -168,10 +168,11 @@ struct AIAssistantSettingsView: View {
     }
 
     private func help(for status: AssistantConnector.Status, assistant: AssistantConnector.Assistant) -> String {
-        let path = assistant.configURL(home: FileManager.default.homeDirectoryForCurrentUser).path
+        let path = assistant.configFiles(home: FileManager.default.homeDirectoryForCurrentUser)
+            .map(\.url.path).joined(separator: "\n")
         switch status {
         case let .outdated(old): return "Currently points at \(old)"
-        case .unreadable: return "\(path) has comments or formatting KeyFinder will not rewrite. See docs/AI-ASSISTANT.md."
+        case .unreadable: return "A settings file has comments or formatting KeyFinder will not rewrite:\n\(path)\nSee docs/AI-ASSISTANT.md."
         default: return path
         }
     }
