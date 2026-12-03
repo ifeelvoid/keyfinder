@@ -268,3 +268,15 @@ Strict chain a → b → c → d. Phase e can run in parallel with b–d once it
   the /Applications path; a live tool call inside ChatGPT has never been observed.
   Found on this Mac: `claude_desktop_config.json` has no keyfinder entry (cause unknown);
   `grok mcp list` shows no servers.
+- 2026-12-02 — **Shipped 3.2.1** (Alexander: "Yes, ship 3.2.1"). Review gate: Approve with
+  suggestions. Commit 488cd5a on main; release v3.2.1 is Latest, and the GitHub digests match
+  the local DMG (8397ab0e…) and VST3/AU zips. Installed on this Mac (3.2.0 backed up to
+  `dist/installed-backup-2026-12-02/`; previous plug-ins kept beside the new ones);
+  `keyfinder-mcp --version` gives 3.2.1. The installed window shows four rows. Connect on
+  Claude restored the missing Claude app entry, and both Claude files now point at
+  /Applications. Grok Build is not connected (no request). The generated Grok TOML lists
+  keyfinder under `grok mcp list` in a temp home. Not verified: a live tool call inside
+  Claude, ChatGPT or Grok Build.
+- 2026-12-02 — Alexander: "Yes, connect Grok." Connect on the Grok Build row of the installed
+  3.2.1 app added four lines to `~/.grok/config.toml` (backup `config.toml.keyfinder-backup`);
+  `grok mcp list` shows keyfinder. Not verified: a tool call inside a Grok Build session.
