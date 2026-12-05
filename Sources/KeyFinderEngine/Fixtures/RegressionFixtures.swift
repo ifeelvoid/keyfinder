@@ -213,6 +213,19 @@ public enum RegressionFixtures {
             if measured.0 == expected { modelTriads += 1 }
         }
         try require(modelTriads == 24, "Key model must read all 24 tonic triads, read \(modelTriads)")
+        let frame = KeyDetector(method: .frame)
+        var frameTriads = 0
+        for (index, expected) in KeyDetector.MusicalKey.allCases.enumerated() {
+            let measured = try await frame.detectKeyWithChanges(audioSamples: triad(index), sampleRate: rate)
+            try require(measured.1.isFinite && (0...1).contains(measured.1), "Frame model confidence must stay bounded")
+            try require(measured.2.allSatisfy { $0.0 >= 0 && $0.2.isFinite && (0...1).contains($0.2) }, "Frame model changes stay bounded")
+            if measured.0 == expected { frameTriads += 1 }
+        }
+        try require(frameTriads == 24, "Frame key model must read all 24 tonic triads, read \(frameTriads)")
+        let short = try await frame.detectKeyWithConfidence(audioSamples: Array(triad(0).prefix(6000)), sampleRate: rate)
+        try require(short.0 == .cMajor, "Audio shorter than one frame must fall back to M")
+        let resampled = try await frame.detectKeyWithConfidence(audioSamples: triad(0, sampleRate: 44100), sampleRate: 44100)
+        try require(resampled.0 == .cMajor, "Other sample rates must fall back to M")
         for style in KeyStyle.allCases {
             let configured = KeyDetector.configured(for: style)
             try require(configured.method == KeyDetector.adoptedMethod(for: style)
@@ -228,6 +241,7 @@ public enum RegressionFixtures {
         return ["96 controlled triads across all keys, modes and tuning offsets",
                 "MP3 tail read failures end the stream; mid-file read failures stay errors",
                 "Key model reads all 24 tonic triads; style factory matches #0010 adoption",
+                "Frame key model (#0021) reads all 24 tonic triads; short or non-22.05 kHz audio falls back to M",
                 "Gain invariance, short/exact frames and 48kHz pitch",
                 "Invalid detector inputs and cancellation",
                 "Noise/ambiguity lower confidence and differing key sections remain visible",

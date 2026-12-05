@@ -11,6 +11,9 @@ Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0):
 The derived weights are offered under the same CC BY-SA 4.0 terms:
 https://creativecommons.org/licenses/by-sa/4.0/
 
-The key model's training data also includes 31 tracks from IFEELVOID's own catalog.
+The 3.0 key model's training data also includes 31 tracks from IFEELVOID's own catalog.
 Their filename labels were trusted only where they agreed with an independent free
-detector. No catalog audio is distributed. KeyFinder includes no Essentia or madmom code or models.
+detector. The 3.3 key model (used by the app and the AI-assistant server) also learned from
+75 producer-keyed IFEELVOID catalog songs and from spectra of 5,254 keyed loops in
+IFEELVOID's licensed sample packs. No catalog or sample-pack audio is distributed; the
+model holds only learned weights. KeyFinder includes no Essentia or madmom code or models.

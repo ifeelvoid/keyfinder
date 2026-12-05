@@ -85,7 +85,7 @@ public struct AnalysisCache: Sendable {
 
     public static var defaultDirectory: URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return caches.appendingPathComponent("com.ifeelvoid.keyfinder/analysis-v1", isDirectory: true)
+        return caches.appendingPathComponent("com.ifeelvoid.keyfinder/analysis-v2", isDirectory: true)
     }
 
     public func load(for url: URL) -> TrackSummary? {

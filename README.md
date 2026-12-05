@@ -17,6 +17,15 @@ https://github.com/user-attachments/assets/392c76a8-d702-43f6-81ab-cc60a1e6103c
 
 <p align="center"><sub>The desktop app (top) and the VST3 / AU plug-in (bottom), shown with synthetic demo tracks.</sub></p>
 
+## What's new in 3.3
+
+- **Better key detection for hip-hop and trap.** The app and the AI-assistant tools use a
+  new, larger key model trained partly on producer sample-pack loops. On 126 catalog songs
+  it had never seen, it scored 82.5% exact keys, up from 69.8%, and it is about twice as
+  fast. Most of those labels are agreement between two other detectors, so read the limits
+  in [ACCURACY.md](ACCURACY.md). The VST3 / AU plug-in still uses the 3.0 model.
+- Tracks already in your library keep their old key until you analyze them again.
+
 ## What's new in 3.0
 
 - **New key model.** KeyFinder now detects keys with its own small trained model

@@ -391,7 +391,7 @@ do {
         let environment = ProcessInfo.processInfo.environment
         guard let keyStyle = KeyStyle(rawValue: environment["KEYFINDER_KEY_STYLE"] ?? "edm"),
               let keyMethod = KeyMethod(rawValue: environment["KEYFINDER_KEY_METHOD"] ?? "templates") else {
-            throw BenchmarkError.invalid("KEYFINDER_KEY_STYLE must be edm|trapHipHop; KEYFINDER_KEY_METHOD templates|model")
+            throw BenchmarkError.invalid("KEYFINDER_KEY_STYLE must be edm|trapHipHop; KEYFINDER_KEY_METHOD templates|model|frame")
         }
         let modeSuffix = (spectralMode == .baseline ? "" : "+\(spectralMode.rawValue)")
             + (keyStyle == .edm ? "" : "+\(keyStyle.rawValue)") + (keyMethod == .templates ? "" : "+\(keyMethod.rawValue)")

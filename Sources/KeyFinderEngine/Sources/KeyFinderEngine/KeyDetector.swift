@@ -158,7 +158,7 @@ public class KeyDetector {
         let pitch: [Double]
     }
 
-    public func collectTonalEvidence(audioSamples: [Float], sampleRate: Double) async throws -> [TonalSegment] {
+    private func validatedPeak(audioSamples: [Float], sampleRate: Double) throws -> Double {
         try Task.checkCancellation()
         guard sampleRate.isFinite, (4000...192000).contains(sampleRate) else { throw AnalysisError.invalidSampleRate }
         guard audioSamples.count >= 4096 else { throw AnalysisError.insufficientAudio }
@@ -169,6 +169,11 @@ public class KeyDetector {
             peak = max(peak, abs(Double(sample)))
         }
         guard peak > 0 else { throw AnalysisError.noTonalEvidence }
+        return peak
+    }
+
+    public func collectTonalEvidence(audioSamples: [Float], sampleRate: Double) async throws -> [TonalSegment] {
+        let peak = try validatedPeak(audioSamples: audioSamples, sampleRate: sampleRate)
 
         let segmentLength = min(audioSamples.count, Int(sampleRate * 30))
         let segmentCount = audioSamples.count <= segmentLength ? 1 : 5
@@ -191,8 +196,12 @@ public class KeyDetector {
 
     /// Confidence measures separation and agreement of tonal evidence; it is not an accuracy probability.
     public func detectKeyWithChanges(audioSamples: [Float], sampleRate: Double) async throws -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)]) {
+        if method == .frame {
+            _ = try validatedPeak(audioSamples: audioSamples, sampleRate: sampleRate)
+            if let frameResult = try frameModelDetection(audioSamples: audioSamples, sampleRate: sampleRate) { return frameResult }
+        }
         let segments = try await collectTonalEvidence(audioSamples: audioSamples, sampleRate: sampleRate)
-        if method == .model, let modelResult = modelDetection(segments: segments) { return modelResult }
+        if method != .templates, let modelResult = modelDetection(segments: segments) { return modelResult }
         var evidence: [SegmentEvidence] = []
         for segment in segments {
             let scores = correlateWithKeyProfiles(chromagram: segment.chroma, returnTopN: 24)

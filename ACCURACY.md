@@ -146,7 +146,35 @@ ahead on exact EDM tempo overall (461 vs 386). A style-specific choice is not sh
 because it has not been confirmed on fresh data. There is no Mixed In Key or Tunebat
 comparison and no parity claim.
 
-## Key model (2026-11-01, adopted)
+## Frame-level key model (2026-12-05, adopted in 3.3.0)
+
+The app and the AI-assistant server now use a larger key model (T144cP). It reads a
+quarter-tone spectrum frame by frame (first 180 s), uses five context frames, and averages
+five independently trained copies. It was trained on GiantSteps+, the GiantSteps-MTG training
+half, 5,254 keyed loops from the producer's own sample packs, and 75 producer-keyed catalog
+songs. The acceptance rules were written before training and the test sets were not used
+for training.
+
+| Exact keys | Previous model (M) | T144cP |
+|---|---:|---:|
+| 126 never-used catalog songs (primary) | 88 (69.8%) | **104 (82.5%)** |
+| 259 type beats with producer keys | 120 (46.3%) | **144 (55.6%)** |
+| GiantSteps-MTG test half (493) | 281 (57.0%) | **321 (65.1%)** |
+
+- Primary set: 21 gains, 5 losses (sign test p = 0.0025).
+- Only 5 of the 126 primary labels come from the producer. The other 121 are songs where
+  Essentia bgate and madmom gave the same key, so they are agreement labels, not verified
+  truth. This set had also been used once before, to test an earlier candidate.
+- The 259 type beats were used during development, so their result is not a clean test.
+- Key analysis on Apple Silicon takes a median 0.17 s per song (M: 0.35 s), decoding included.
+  Intel speed is not measured.
+- The VST3 / AU plug-in still uses model M. Until it is ported, the plug-in and the app can
+  show different keys for the same file.
+
+This is not a Mixed In Key comparison. Full record: `docs/briefs/0020-key-frontend/`,
+`docs/briefs/0021-key-packs-catalog-training/`, `docs/briefs/0022-ship-frame-key-model/`.
+
+## Key model (2026-11-01, adopted; replaced in the app by T144cP in 3.3.0)
 
 KeyFinder now detects keys with its own small model. It is a key-equivariant network over a
 72-semitone pitch profile taken from the existing spectral peaks. It was trained only on

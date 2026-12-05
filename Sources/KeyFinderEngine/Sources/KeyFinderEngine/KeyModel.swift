@@ -17,24 +17,25 @@ public enum KeyStyle: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Template correlation (#0004/#0010 profiles) or the #0010 key-equivariant model.
+/// Template correlation (#0004/#0010 profiles), the #0010 key-equivariant model M, or the #0021
+/// frame-level model T144cP (falls back to M when its front end cannot run).
 public enum KeyMethod: String, CaseIterable, Codable, Sendable {
     case templates
     case model
+    case frame
 }
 
 extension KeyDetector {
-    /// The detector configuration adopted for each style by brief #0010's frozen acceptance run
-    /// (docs/briefs/0010-genre-key-models/ledger.md): the key model won for both styles; the
-    /// catalog-fitted Trap / Hip-Hop templates were rejected, so template fallback stays learned50.
+    /// Templates per brief #0010 (catalog-fitted Trap / Hip-Hop templates rejected, fallback stays learned50).
+    /// Method per brief #0021: T144cP passed its frozen acceptance run (docs/briefs/0021-key-packs-catalog-training).
     public static func configured(for style: KeyStyle) -> KeyDetector {
         KeyDetector(style: adoptedTemplates(for: style), method: adoptedMethod(for: style))
     }
 
     public static func adoptedMethod(for style: KeyStyle) -> KeyMethod {
         switch style {
-        case .trapHipHop: return .model
-        case .edm: return .model
+        case .trapHipHop: return .frame
+        case .edm: return .frame
         }
     }
 
@@ -86,7 +87,7 @@ extension KeyDetector {
     }
 
     /// First index wins ties, matching numpy argmax in the training/reference tools.
-    private static func ranked(_ probabilities: [Double]) -> (MusicalKey, Double) {
+    static func ranked(_ probabilities: [Double]) -> (MusicalKey, Double) {
         var best = 0, second = -1
         for index in probabilities.indices.dropFirst() {
             if probabilities[index] > probabilities[best] { second = best; best = index }
