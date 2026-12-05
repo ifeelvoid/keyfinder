@@ -13,3 +13,14 @@
 - MCP analysis cache moved from `analysis-v1` to `analysis-v2`, so the assistant tools do not serve M keys from the old cache.
 - Deviation, open: the app's library (`library-v2.1.json`) keeps keys from earlier analyses until a track is re-analysed. Left unchanged; dropping it would discard Alexander's library.
 - Not committed, not installed, not released.
+
+## 2026-12-05 — Commit, push, install (Alexander: "Commit, save, and upload the new update… make sure it's installed")
+- Review gate: Approve with suggestions (open: key changes only read in the first 180 s; no committed Swift–PyTorch numeric test; plug-in still M; sample-pack licence fit for public weights).
+- Commits cc5ee12 (research #0016–#0021) and 9e8adb4 (feature + 3.3.0 version strings) pushed to `main`.
+- Built 3.3.0: DMG a00cdd47…, VST3 zip 5e731d3e…, AU zip 265d8b98…. Plug-ins built with JUCE from `void-lyric-transcriber-plugin/libs/juce`.
+- Installed on this Mac from the DMG (3.2.1 app and plug-ins backed up to `dist/installed-backup-2026-12-05/`). App and `keyfinder-mcp --version` report 3.3.0; both binaries contain the T144cP weights, the 3.2.1 backup does not; app launches.
+- GitHub release v3.3.0 not created: the tool permission check blocked `gh release create`. Notes drafted in the session scratchpad.
+
+## 2026-12-05 — Release published (Alexander: "Yeah, go ahead and publish it")
+- `gh release create v3.3.0` on 9e8adb4 with `dist/release-notes-3.3.0.md`. https://github.com/ifeelvoid/keyfinder/releases/tag/v3.3.0 is the latest release; the three asset digests match the local SHA-256 values.
+- Follow-up: Alexander chose to port T144cP to the plug-in (#0023) instead of dropping the plug-in. Evidence: since 2.0 the plug-in zips have about 430 downloads against about 450 for the DMG.

@@ -1,4 +1,5 @@
 #include "KeyDetector.h"
+#include "FrameKeyModel.h"
 #include "KeyModelWeights.h"
 #include <JuceHeader.h>
 #include <algorithm>
@@ -248,6 +249,11 @@ std::optional<KeyDetector::KeyResult> KeyDetector::detectKey (const std::vector<
     if (peak <= 0)
         return std::nullopt;
 
+    // As KeyDetector.swift: the frame model decides the key when it can; M and templates are fallbacks.
+    std::optional<std::array<double, 24>> frameScores;
+    if (method == Method::frame)
+        frameScores = FrameKeyModel::ensembleScores (audio, sampleRate, cancelled);
+
     struct Segment { std::vector<Score> scores; double weight; };
     std::vector<Segment> evidence;
     std::array<double, 12> pitchTotals {};
@@ -294,7 +300,15 @@ std::optional<KeyDetector::KeyResult> KeyDetector::detectKey (const std::vector<
         for (size_t pitch = 0; pitch < 12; ++pitch)
             result.pitchEnergy[pitch] = strongest > 0 ? pitchTotals[pitch] / strongest : 0.0;
     };
-    if (method == Method::model && ! segmentPitches.empty())
+    if (frameScores.has_value())
+    {
+        // The chroma pass above still feeds the pitch-energy display.
+        const auto [frameKey, frameConfidence] = rankedModel (FrameKeyModel::probabilities (*frameScores));
+        auto frameResult = describe (frameKey, frameConfidence);
+        fillPitchEnergy (frameResult);
+        return frameResult;
+    }
+    if (method != Method::templates && ! segmentPitches.empty())
     {
         const auto probabilities = modelProbabilities (segmentPitches);
         if (probabilities[0] >= 0) // negative marks "no usable pitch evidence"

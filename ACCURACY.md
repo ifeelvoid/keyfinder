@@ -168,11 +168,13 @@ for training.
 - The 259 type beats were used during development, so their result is not a clean test.
 - Key analysis on Apple Silicon takes a median 0.17 s per song (M: 0.35 s), decoding included.
   Intel speed is not measured.
-- The VST3 / AU plug-in still uses model M. Until it is ported, the plug-in and the app can
-  show different keys for the same file.
+- The 3.3.0 VST3 / AU plug-in still uses model M. The plug-in source now has a C++ copy of the
+  new model (#0023). On the 246 fresh-catalog songs it gives the same key as the app on all 246.
+  That is a parity check, not a new accuracy result. It ships in the next release.
 
 This is not a Mixed In Key comparison. Full record: `docs/briefs/0020-key-frontend/`,
-`docs/briefs/0021-key-packs-catalog-training/`, `docs/briefs/0022-ship-frame-key-model/`.
+`docs/briefs/0021-key-packs-catalog-training/`, `docs/briefs/0022-ship-frame-key-model/`,
+`docs/briefs/0023-plugin-frame-key-model/`.
 
 ## Key model (2026-11-01, adopted; replaced in the app by T144cP in 3.3.0)
 

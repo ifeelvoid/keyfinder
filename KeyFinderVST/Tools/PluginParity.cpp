@@ -1,6 +1,6 @@
 // Runs the plugin's C++ detectors on files listed one per line on stdin and prints
 // TSV (path, key, camelot, bpm, error) for parity checks against the Swift engine.
-// Optional arguments: style (edm | trapHipHop) and method (templates | model), as in the app.
+// Optional arguments: style (edm | trapHipHop) and method (templates | model | frame), as in the app.
 #include <JuceHeader.h>
 #include <iostream>
 #include "../Source/AnalysisAudio.h"
@@ -13,14 +13,15 @@ int main (int argc, char* argv[])
     const std::atomic<bool> cancelled { false };
     const std::string styleName = argc > 1 ? argv[1] : "edm", methodName = argc > 2 ? argv[2] : "templates";
     const std::string tempoName = argc > 3 ? argv[3] : "default";
-    if ((styleName != "edm" && styleName != "trapHipHop") || (methodName != "templates" && methodName != "model")
+    if ((styleName != "edm" && styleName != "trapHipHop") || (methodName != "templates" && methodName != "model" && methodName != "frame")
         || (tempoName != "default" && tempoName != "legacy" && tempoName != "comb" && tempoName != "combOctave"))
     {
-        std::cerr << "usage: KeyFinderPluginParity [edm|trapHipHop] [templates|model] [default|legacy|comb|combOctave] < paths\n";
+        std::cerr << "usage: KeyFinderPluginParity [edm|trapHipHop] [templates|model|frame] [default|legacy|comb|combOctave] < paths\n";
         return 2;
     }
     const KeyDetector keys (styleName == "edm" ? KeyDetector::Style::edm : KeyDetector::Style::trapHipHop,
-                            methodName == "model" ? KeyDetector::Method::model : KeyDetector::Method::templates);
+                            methodName == "model" ? KeyDetector::Method::model
+                          : methodName == "frame" ? KeyDetector::Method::frame : KeyDetector::Method::templates);
     const BPMDetector tempo = tempoName == "legacy" ? BPMDetector (BPMDetector::Method::legacy)
                             : tempoName == "comb" ? BPMDetector (BPMDetector::Method::comb)
                             : tempoName == "combOctave" ? BPMDetector (BPMDetector::Method::combOctave)

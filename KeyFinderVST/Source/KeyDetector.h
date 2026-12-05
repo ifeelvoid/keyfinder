@@ -15,14 +15,14 @@ class KeyDetector
 public:
     // Template set (EDM = learned50, Trap / Hip-Hop = catalog-fitted, #0010) and method.
     enum class Style { trapHipHop, edm };
-    enum class Method { templates, model };
+    enum class Method { templates, model, frame };
 
     explicit KeyDetector (Style styleToUse = Style::edm, Method methodToUse = Method::templates)
         : style (styleToUse), method (methodToUse) {}
 
-    // Configuration adopted per style by brief #0010's frozen acceptance run (mirrors KeyModel.swift):
-    // the key model won for both styles; catalog-fitted trap templates were rejected (fallback learned50).
-    static Method adoptedMethod (Style) { return Method::model; }
+    // Configuration adopted per style (mirrors KeyModel.swift): #0010 rejected catalog-fitted trap templates
+    // (fallback learned50); #0022 adopted the T144cP frame model for both styles, falling back to M then templates.
+    static Method adoptedMethod (Style) { return Method::frame; }
     static Style adoptedTemplates (Style) { return Style::edm; }
     static KeyDetector configured (Style styleToUse)
     {

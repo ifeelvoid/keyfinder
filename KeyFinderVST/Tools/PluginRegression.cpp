@@ -4,6 +4,7 @@
 #include "../Source/PluginProcessor.h"
 #include "../Source/PluginEditor.h"
 #include "../Source/AnalysisAudio.h"
+#include "../Source/FrameKeyModel.h"
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -319,6 +320,38 @@ void checkKeyStyle()
     }
 }
 
+void checkFrameModel()
+{
+    static const char* names[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    const KeyDetector detector (KeyDetector::Style::edm, KeyDetector::Method::frame);
+    for (int key = 0; key < 24; ++key)
+    {
+        const int root = 60 + key % 12;
+        const int third = root + (key < 12 ? 4 : 3);
+        std::vector<float> triad (22050 * 8);
+        for (size_t i = 0; i < triad.size(); ++i)
+        {
+            double sample = 0;
+            for (const int note : { root, third, root + 7 })
+                sample += 0.2 * std::sin (2 * juce::MathConstants<double>::pi * 440 * std::pow (2.0, (note - 69) / 12.0) * double (i) / 22050);
+            triad[i] = float (sample);
+        }
+        const auto result = detector.detectKey (triad, 22050);
+        const std::string expected = std::string (names[key % 12]) + (key < 12 ? " Major" : " Minor");
+        require (result.has_value() && result->fullName == expected, "frame model must read every major and minor triad");
+        require (result->confidence >= 0 && result->confidence <= 1, "frame confidence must stay within 0...1");
+    }
+    std::vector<float> audio (22050 * 4);
+    for (size_t i = 0; i < audio.size(); ++i)
+        audio[i] = tone (int (i));
+    require (FrameKeyModel::ensembleScores (audio, 22050).has_value(), "frame model must run at 22,050 Hz");
+    require (! FrameKeyModel::ensembleScores (audio, 44100).has_value(), "frame model must defer to M at other rates");
+    const std::vector<float> shortAudio (audio.begin(), audio.begin() + FrameKeyModel::frameSize - 1);
+    require (! FrameKeyModel::ensembleScores (shortAudio, 22050).has_value(), "frame model must defer to M below one frame");
+    const auto fallback = detector.detectKey (shortAudio, 22050);
+    require (fallback.has_value() && fallback->fullName == "C Major", "short audio must still get a key from the fallback");
+}
+
 int main()
 {
     const juce::ScopedJuceInitialiser_GUI juce;
@@ -338,8 +371,9 @@ int main()
         checkCancellation();
         checkTeardown (tonal);
         checkKeyStyle();
+        checkFrameModel();
         directory.deleteRecursively();
-        std::cout << "PASS: native file drops, mixed drags, tab layout, file errors, continuous listening (silence skipped, hold, reset, rate change), pass-through, source isolation, cooperative cancellation, worker teardown, key style toggle/state\n";
+        std::cout << "PASS: native file drops, mixed drags, tab layout, file errors, continuous listening (silence skipped, hold, reset, rate change), pass-through, source isolation, cooperative cancellation, worker teardown, key style toggle/state, frame key model (24 triads, fallbacks)\n";
         return 0;
     }
     catch (const std::exception& error)

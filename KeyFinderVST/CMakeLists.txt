@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal plugin binaries")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Matches the desktop app floor")
 
-project(KeyFinderVST VERSION 3.3.0 LANGUAGES C CXX)
+project(KeyFinderVST VERSION 3.3.1 LANGUAGES C CXX)
 
 set(KEYFINDER_JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../JUCE" CACHE PATH "JUCE 8 checkout")
 if(NOT EXISTS "${KEYFINDER_JUCE_DIR}/CMakeLists.txt")
@@ -38,6 +38,7 @@ target_sources(KeyFinderVST PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/KeyDetector.cpp
+    Source/FrameKeyModel.cpp
     Source/BPMDetector.cpp
     Source/AnalysisAudio.mm)
 
@@ -63,7 +64,7 @@ if(KEYFINDER_BUILD_PARITY_TOOL)
     juce_add_console_app(KeyFinderPluginParity PRODUCT_NAME "KeyFinderPluginParity")
     juce_generate_juce_header(KeyFinderPluginParity)
     target_sources(KeyFinderPluginParity PRIVATE
-        Tools/PluginParity.cpp Source/KeyDetector.cpp Source/BPMDetector.cpp Source/AnalysisAudio.mm)
+        Tools/PluginParity.cpp Source/KeyDetector.cpp Source/FrameKeyModel.cpp Source/BPMDetector.cpp Source/AnalysisAudio.mm)
     target_compile_features(KeyFinderPluginParity PRIVATE cxx_std_17)
     target_compile_definitions(KeyFinderPluginParity PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(KeyFinderPluginParity PRIVATE juce::juce_audio_utils juce::juce_dsp
