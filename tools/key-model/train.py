@@ -51,6 +51,18 @@ def fmak_items(root: Path) -> list[dict]:
     return load(root / "dist/key-model-0013/features-fmak-train/results.json", labels, "fmak")
 
 
+def pack_items(root: Path) -> list[dict]:
+    """#0016: sample-pack train loops with explicit filename keys (features merged from shards)."""
+    base = root / "dist/key-model-0016"
+    with (base / "packs/labels.csv").open() as handle:
+        labels = {r["id"]: (r["verifiedKey"], r["family"]) for r in csv.DictReader(handle) if r["split"] == "train"}
+    merged = base / "features-packs-train.json"
+    if not merged.exists():
+        rows = [r for f in sorted(base.glob("features/train-*/results.json")) for r in json.loads(f.read_text())]
+        merged.write_text(json.dumps(rows))
+    return load(merged, {i: v for i, v in labels.items()}, "packs")
+
+
 def training_items(root: Path) -> list[dict]:
     gs = {}
     with (root / "dist/giantsteps-plus-v2/prepared-v2/published-labels.csv").open() as handle:
@@ -93,6 +105,44 @@ def class_weights(y: torch.Tensor) -> torch.Tensor:
     return torch.tensor([len(y) / (2 * major)] * 12 + [len(y) / (2 * minor)] * 12)
 
 
+def weighted_loss(weights_by_item: torch.Tensor, y: torch.Tensor):
+    """#0017: per-sample weight x mode class weight (from sample-weighted mode totals), normalized."""
+    minor = float(weights_by_item[y >= 12].sum())
+    major = float(weights_by_item.sum()) - minor
+    total = major + minor
+    cw = torch.tensor([total / (2 * major)] * 12 + [total / (2 * minor)] * 12)
+    ce = nn.CrossEntropyLoss(reduction="none")
+
+    def loss(logits: torch.Tensor, labels: torch.Tensor, sample: torch.Tensor) -> torch.Tensor:
+        w = cw[labels] * sample
+        return (ce(logits, labels) * w).sum() / w.sum()
+    return loss
+
+
+def fit_weighted(train: list[dict], epochs: int, internal: list[dict] | None = None) -> tuple[Equivariant, list[float]]:
+    torch.manual_seed(SEED)
+    model = Equivariant()
+    x, y = tensors(train)
+    sw = torch.tensor([i["w"] for i in train], dtype=torch.float32)
+    loss_fn = weighted_loss(sw, y)
+    optimizer = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
+    history = []
+    if internal:
+        vx, vy = tensors(internal)
+        vw = torch.tensor([i["w"] for i in internal], dtype=torch.float32)
+    for _ in range(epochs):
+        model.train()
+        optimizer.zero_grad()
+        loss = loss_fn(model(x), y, sw)
+        loss.backward()
+        optimizer.step()
+        if internal:
+            model.eval()
+            with torch.no_grad():
+                history.append(float(loss_fn(model(vx), vy, vw)))
+    return model, history
+
+
 def fit(train: list[dict], epochs: int, internal: list[dict] | None = None) -> tuple[Equivariant, list[float]]:
     torch.manual_seed(SEED)
     model = Equivariant()
@@ -128,22 +178,37 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--with-fmak", action="store_true", help="#0013 candidate M2: add the FMAK train half")
+    parser.add_argument("--with-packs", action="store_true", help="#0016 candidate M3: add sample-pack train loops")
+    parser.add_argument("--pack-share", type=float, help="#0017 candidate M4: loops carry this share of sample weight")
     args = parser.parse_args()
     if args.output.exists():
         raise SystemExit("Output exists")
-    items = training_items(args.root) + (fmak_items(args.root) if args.with_fmak else [])
+    items = (training_items(args.root) + (fmak_items(args.root) if args.with_fmak else [])
+             + (pack_items(args.root) if args.with_packs else []))
+    trainer = fit
+    if args.pack_share is not None:
+        if not args.with_packs:
+            raise SystemExit("--pack-share needs --with-packs")
+        songs = sum(i["source"] != "packs" for i in items)
+        loops = len(items) - songs
+        loop_weight = args.pack_share / (1 - args.pack_share) * songs / loops
+        items = [{**i, "w": loop_weight if i["source"] == "packs" else 1.0} for i in items]
+        trainer = fit_weighted
     in_internal = lambda i: int(hashlib.sha256(f"{INTERNAL_SEED}\0{i['family']}".encode()).hexdigest(), 16) % 100 < INTERNAL * 100
     internal = [i for i in items if in_internal(i)]
     train = [i for i in items if not in_internal(i)]
-    _, history = fit(train, EPOCHS, internal)
+    _, history = trainer(train, EPOCHS, internal)
     best_epoch = int(np.argmin(history)) + 1
-    selection, _ = fit(train, best_epoch)
+    selection, _ = trainer(train, best_epoch)
     internal_accuracy = accuracy(selection, internal)
-    final, _ = fit(items, best_epoch)
+    final, _ = trainer(items, best_epoch)
     state = {k: v.detach().double().tolist() for k, v in final.g.state_dict().items()}
-    counts = {s: sum(i["source"] == s for i in items) for s in ("gsplus", "mtg", "catalog", "fmak")}
-    out = {"candidate": "M2 key-equivariant MLP + FMAK" if args.with_fmak else "M key-equivariant MLP",
-           "brief": "#0013" if args.with_fmak else "#0010", "featureBins": BINS, "lowestNote": 33,
+    counts = {s: sum(i["source"] == s for i in items) for s in ("gsplus", "mtg", "catalog", "fmak", "packs")}
+    name = (f"M4 key-equivariant MLP + sample packs at {args.pack_share:.0%} weight" if args.pack_share is not None else
+            "M3 key-equivariant MLP + sample packs" if args.with_packs else
+            "M2 key-equivariant MLP + FMAK" if args.with_fmak else "M key-equivariant MLP")
+    out = {"candidate": name,
+           "brief": "#0017" if args.pack_share is not None else "#0016" if args.with_packs else "#0013" if args.with_fmak else "#0010", "featureBins": BINS, "lowestNote": 33,
            "input": "log1p(1000 * mean over segments of normalized 72-bin semitone evidence)",
            "architecture": "logit(t,m)=g(shift_down(x,t))[m]; g=Linear(72,48)-ReLU-Linear(48,2); majors then minors",
            "hyperparameters": {"hidden": HIDDEN, "dropout": DROPOUT, "lr": LR, "weightDecay": WEIGHT_DECAY,
@@ -157,7 +222,8 @@ def main() -> None:
                                    "(Eduard Mas Marin, Angel Faraldo)",
                             "catalog": "IFEELVOID private catalog, producer labels trusted by Essentia edma agreement",
                             "fmak": "FMAK annotations, Zenodo 10719860, CC BY 4.0 (Stella Wong, Gandalf Hernandez); "
-                                    "training audio limited to FMA tracks licensed CC BY / BY-SA / CC0 / PD"},
+                                    "training audio limited to FMA tracks licensed CC BY / BY-SA / CC0 / PD",
+                            "packs": "Alexander's licensed commercial sample packs, maker filename keys; audio stays local"},
            "weightsDerivation": "Weights derive from CC BY-SA 4.0 annotations (GiantSteps+, GiantSteps-MTG).",
            "torch": torch.__version__, "weights": state}
     args.output.write_text(json.dumps(out, indent=1))
