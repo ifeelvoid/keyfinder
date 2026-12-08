@@ -18,3 +18,4 @@
   Artifacts: DMG 999a0687…, VST3 zip 34ba89a4…, AU zip 02f5d6c1….
   Checks on the release build: plug-in regression PASS, VST3 host smoke PASS (48 and 96 kHz bit-exact), engine `swift test` 19/19, MCP `swift test` 21/21.
   Review gate: Approve with suggestions. Open: the app–plug-in parity run is a manual check, not an automated test; the weights are generated data checked by the regression suite and the recorded scoring runs.
+- 2026-12-08 — Pushed a0dc23f to `main` (the push waited on a macOS prompt, then completed). Published https://github.com/ifeelvoid/keyfinder/releases/tag/v3.3.2 (tag at a0dc23f). Installed on this Mac: app and both plug-ins report 3.3.2, codesign verifies; the 3.3.1 copies were moved to the Trash and backed up in `dist/installed-backup-3.3.1-2026-12-08/`. The app was running during the install and needs a relaunch.
