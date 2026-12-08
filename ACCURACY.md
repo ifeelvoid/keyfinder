@@ -146,6 +146,27 @@ ahead on exact EDM tempo overall (461 vs 386). A style-specific choice is not sh
 because it has not been confirmed on fresh data. There is no Mixed In Key or Tunebat
 comparison and no parity claim.
 
+## Retrained without Splice loops (2026-12-07, T144cQ)
+
+Splice's Terms of Use do not allow its sounds as source or training material for AI models.
+T144cQ is T144cP trained again with every loop from a Splice pack folder removed (281 loops;
+4,973 remain). Network, data otherwise, seeds and schedule are unchanged. Splice files carry no
+Splice metadata, so packs were identified by folder name.
+
+| Exact keys | Previous model (M) | T144cP (3.3.0–3.3.1) | T144cQ |
+|---|---:|---:|---:|
+| 126 never-used catalog songs (primary) | 88 (69.8%) | 104 (82.5%) | **102 (81.0%)** |
+| 259 type beats with producer keys | 120 (46.3%) | 144 (55.6%) | **145 (56.0%)** |
+| GiantSteps-MTG test half (493) | 281 (57.0%) | 321 (65.1%) | **325 (65.9%)** |
+
+- Primary set vs M: 20 gains, 6 losses (p = 0.0094). Against T144cP: 0 gains, 2 losses; the
+  two models give the same key on 124 of 126.
+- This is the third use of the primary labels, so it is a check that the removal did not
+  break the model, not a new accuracy claim. The limits listed below still apply.
+- The app and the plug-in give the same key on all 246 fresh-catalog songs.
+
+Full record: `docs/briefs/0024-retrain-without-splice/`.
+
 ## Frame-level key model (2026-12-05, adopted in 3.3.0)
 
 The app and the AI-assistant server now use a larger key model (T144cP). It reads a

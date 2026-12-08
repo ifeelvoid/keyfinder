@@ -23,8 +23,10 @@ https://github.com/user-attachments/assets/392c76a8-d702-43f6-81ab-cc60a1e6103c
   new, larger key model trained partly on producer sample-pack loops. On 126 catalog songs
   it had never seen, it scored 82.5% exact keys, up from 69.8%, and it is about twice as
   fast. Most of those labels are agreement between two other detectors, so read the limits
-  in [ACCURACY.md](ACCURACY.md). The 3.3.0 VST3 / AU plug-in still uses the 3.0 model; the
-  next release brings the plug-in to the new model.
+  in [ACCURACY.md](ACCURACY.md). Since 3.3.1 the VST3 / AU plug-in uses the same model.
+- **3.3.2:** the key model was trained again without loops from Splice packs, because
+  Splice's terms do not allow its sounds as AI training material. On the same 126 songs it
+  scores 81.0% (two songs fewer); the other test sets are level or slightly better.
 - Tracks already in your library keep their old key until you analyze them again.
 
 ## What's new in 3.0

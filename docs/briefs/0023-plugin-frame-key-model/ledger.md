@@ -19,3 +19,5 @@
 - Artifacts: DMG 10f6c3c6…, VST3 zip fefa977a…, AU zip 65f10ead….
 - Checks on the release build: plug-in regression PASS, VST3 host smoke PASS, engine `swift test` 19/19, MCP `swift test` 21/21.
 - Review gate: Approve with suggestions. Open: the plug-in–app parity run is not an automated test; sample-pack licence fit for public weights (from #0022).
+- Pushed e5e0d36 to `main` (the push waited on a macOS prompt, then completed). Published https://github.com/ifeelvoid/keyfinder/releases/tag/v3.3.1, now the latest release; asset digests match the local SHA-256 values.
+- Installed on this Mac: app from the DMG and both plug-ins report 3.3.1, universal, codesign verifies. The 3.3.0 copies were moved to the Trash and backed up in `dist/installed-backup-3.3.0-2026-12-05/`. The KeyFinder app was running during the install and needs a relaunch.
