@@ -88,13 +88,8 @@ extension KeyDetector {
 
     /// First index wins ties, matching numpy argmax in the training/reference tools.
     static func ranked(_ probabilities: [Double]) -> (MusicalKey, Double) {
-        var best = 0, second = -1
-        for index in probabilities.indices.dropFirst() {
-            if probabilities[index] > probabilities[best] { second = best; best = index }
-            else if second < 0 || probabilities[index] > probabilities[second] { second = index }
-        }
-        if second < 0 { second = best == 0 ? 1 : 0 }
-        return (MusicalKey.allCases[best], max(0, min(1, probabilities[best] - probabilities[second])))
+        let (best, _, margin) = rankedPair(probabilities)
+        return (best, margin)
     }
 
     func modelDetection(segments: [TonalSegment]) -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)])? {

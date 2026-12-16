@@ -64,6 +64,7 @@ private:
     juce::Label camelotLabel;
     juce::Label bpmLabel;
     juce::Label tempoAltLabel;
+    juce::Label keyAltLabel; // #0026: "NOT SURE · maybe Gm"
 
     // FILE tab controls
     juce::Label filePathLabel;

@@ -22,10 +22,12 @@ public struct TrackSummary: Codable, Equatable, Sendable {
     public let energyRank: Int
     public let duration: TimeInterval
     public let keyChanges: [KeyChange]
+    /// #0026: set only when the key call is "not sure", e.g. "Not sure: C minor (maybe G minor). ..."
+    public let keyNotSure: String?
 
     public init(path: String, fileName: String, key: String, camelot: String, bpm: Double,
                 confidence: Double, energy: String, energyRank: Int, duration: TimeInterval,
-                keyChanges: [KeyChange]) {
+                keyChanges: [KeyChange], keyNotSure: String? = nil) {
         self.path = path
         self.fileName = fileName
         self.key = key
@@ -36,6 +38,7 @@ public struct TrackSummary: Codable, Equatable, Sendable {
         self.energyRank = energyRank
         self.duration = duration
         self.keyChanges = keyChanges
+        self.keyNotSure = keyNotSure
     }
 
     public init(result: AudioProcessor.AnalysisResult, path: String) {
@@ -52,7 +55,8 @@ public struct TrackSummary: Codable, Equatable, Sendable {
             keyChanges: result.keyChanges.map { time, key, confidence in
                 KeyChange(time: time.rounded(), key: key.rawValue,
                           camelot: key.camelotNotation, confidence: confidence)
-            }
+            },
+            keyNotSure: result.keyAmbiguity.flatMap { $0.isNotSure ? $0.summary(for: result.key) : nil }
         )
     }
 
@@ -85,7 +89,7 @@ public struct AnalysisCache: Sendable {
 
     public static var defaultDirectory: URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return caches.appendingPathComponent("com.ifeelvoid.keyfinder/analysis-v2", isDirectory: true)
+        return caches.appendingPathComponent("com.ifeelvoid.keyfinder/analysis-v3", isDirectory: true)
     }
 
     public func load(for url: URL) -> TrackSummary? {

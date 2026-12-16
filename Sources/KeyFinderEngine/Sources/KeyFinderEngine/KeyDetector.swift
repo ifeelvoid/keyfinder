@@ -41,7 +41,7 @@ public class KeyDetector {
         self.method = method
     }
 
-    public enum MusicalKey: String, CaseIterable {
+    public enum MusicalKey: String, CaseIterable, Sendable {
         case cMajor = "C Major", cSharpMajor = "C# Major", dMajor = "D Major"
         case dSharpMajor = "D# Major", eMajor = "E Major", fMajor = "F Major"
         case fSharpMajor = "F# Major", gMajor = "G Major", gSharpMajor = "G# Major"
@@ -194,12 +194,36 @@ public class KeyDetector {
         return segments
     }
 
-    /// Confidence measures separation and agreement of tonal evidence; it is not an accuracy probability.
-    public func detectKeyWithChanges(audioSamples: [Float], sampleRate: Double) async throws -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)]) {
+    /// Key, confidence, changes and (frame model only) the runner-up key with its deciding notes.
+    public struct KeyReading {
+        public let key: MusicalKey
+        public let confidence: Double
+        public let changes: [(TimeInterval, MusicalKey, Double)]
+        /// Nil when the frame model did not run (fallback paths are not calibrated for #0026).
+        public let ambiguity: KeyAmbiguity?
+    }
+
+    public func detectKeyReading(audioSamples: [Float], sampleRate: Double) async throws -> KeyReading {
         if method == .frame {
             _ = try validatedPeak(audioSamples: audioSamples, sampleRate: sampleRate)
-            if let frameResult = try frameModelDetection(audioSamples: audioSamples, sampleRate: sampleRate) { return frameResult }
+            if let (key, confidence, changes, ambiguity) = try frameModelDetection(audioSamples: audioSamples,
+                                                                                     sampleRate: sampleRate) {
+                return KeyReading(key: key, confidence: confidence, changes: changes, ambiguity: ambiguity)
+            }
         }
+        let (key, confidence, changes) = try await detectKeyWithoutFrameModel(audioSamples: audioSamples,
+                                                                              sampleRate: sampleRate)
+        return KeyReading(key: key, confidence: confidence, changes: changes, ambiguity: nil)
+    }
+
+    /// Confidence measures separation and agreement of tonal evidence; it is not an accuracy probability.
+    public func detectKeyWithChanges(audioSamples: [Float], sampleRate: Double) async throws -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)]) {
+        let reading = try await detectKeyReading(audioSamples: audioSamples, sampleRate: sampleRate)
+        return (reading.key, reading.confidence, reading.changes)
+    }
+
+    private func detectKeyWithoutFrameModel(audioSamples: [Float], sampleRate: Double) async throws
+        -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)]) {
         let segments = try await collectTonalEvidence(audioSamples: audioSamples, sampleRate: sampleRate)
         if method != .templates, let modelResult = modelDetection(segments: segments) { return modelResult }
         var evidence: [SegmentEvidence] = []

@@ -296,6 +296,7 @@ class AudioAnalysisModel: ObservableObject {
         track.detectedBPM = track.bpm
         track.analysisFingerprint = FileHasher.quickHash(for: track.filePath)
         track.confidence = result.confidence
+        track.keyNotSure = result.keyAmbiguity.flatMap { $0.isNotSure ? $0.summary(for: result.key) : nil }
         track.duration = result.duration
         track.energy = result.energy.rawValue
         track.error = nil

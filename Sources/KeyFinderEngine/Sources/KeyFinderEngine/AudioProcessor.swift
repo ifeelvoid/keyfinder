@@ -16,13 +16,16 @@ public final class AudioProcessor {
         public let energy: EnergyLevel
         public let beatGrid: BeatGridDetector.BeatGrid?
         public let suggestedCues: [CueSuggestion]
+        /// #0026 runner-up key and deciding notes; nil when the frame model did not run.
+        public let keyAmbiguity: KeyAmbiguity?
 
         public init(key: KeyDetector.MusicalKey, bpm: Double, fileName: String, confidence: Double,
                     keyChanges: [(TimeInterval, KeyDetector.MusicalKey, Double)], duration: TimeInterval,
-                    energy: EnergyLevel, beatGrid: BeatGridDetector.BeatGrid?, suggestedCues: [CueSuggestion] = []) {
+                    energy: EnergyLevel, beatGrid: BeatGridDetector.BeatGrid?, suggestedCues: [CueSuggestion] = [],
+                    keyAmbiguity: KeyAmbiguity? = nil) {
             self.key = key; self.bpm = bpm; self.fileName = fileName; self.confidence = confidence
             self.keyChanges = keyChanges; self.duration = duration; self.energy = energy
-            self.beatGrid = beatGrid; self.suggestedCues = suggestedCues
+            self.beatGrid = beatGrid; self.suggestedCues = suggestedCues; self.keyAmbiguity = keyAmbiguity
         }
     }
 
@@ -44,16 +47,17 @@ public final class AudioProcessor {
     public func analyzeAudioFile(at url: URL, keyStyle: KeyStyle = .edm) async throws -> AnalysisResult {
         let audio = try readAnalysisAudio(at: url)
         try Task.checkCancellation()
-        async let keyResult = KeyDetector.configured(for: keyStyle).detectKeyWithChanges(audioSamples: audio.samples, sampleRate: audio.sampleRate)
+        async let keyResult = KeyDetector.configured(for: keyStyle).detectKeyReading(audioSamples: audio.samples, sampleRate: audio.sampleRate)
         let bpm = try await BPMDetector().detectBPM(audioSamples: audio.samples, sampleRate: audio.sampleRate)
         let grid = try await BeatGridDetector().detectBeatGrid(audioSamples: audio.samples, sampleRate: audio.sampleRate, detectedBPM: bpm > 0 ? bpm : nil)
-        let (key, confidence, changes) = try await keyResult
+        let reading = try await keyResult
         let rms = sqrt(audio.samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(audio.samples.count))
         let energy: EnergyLevel = rms > 0.12 ? .veryHigh : rms > 0.07 ? .high : rms > 0.03 ? .medium : .low
         let cues = CuePlanner.suggest(samples: audio.samples, sampleRate: audio.sampleRate, grid: grid.beatGrid)
-        return AnalysisResult(key: key, bpm: bpm, fileName: url.lastPathComponent,
-                              confidence: confidence, keyChanges: changes, duration: audio.duration,
-                              energy: energy, beatGrid: grid.beatGrid, suggestedCues: cues)
+        return AnalysisResult(key: reading.key, bpm: bpm, fileName: url.lastPathComponent,
+                              confidence: reading.confidence, keyChanges: reading.changes, duration: audio.duration,
+                              energy: energy, beatGrid: grid.beatGrid, suggestedCues: cues,
+                              keyAmbiguity: reading.ambiguity)
     }
 
     public func analyzeAudioFileStreaming(at url: URL) async throws -> AnalysisResult {

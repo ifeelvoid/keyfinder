@@ -303,8 +303,12 @@ std::optional<KeyDetector::KeyResult> KeyDetector::detectKey (const std::vector<
     if (frameScores.has_value())
     {
         // The chroma pass above still feeds the pitch-energy display.
-        const auto [frameKey, frameConfidence] = rankedModel (FrameKeyModel::probabilities (*frameScores));
+        const auto [frameKey, runnerUp, frameConfidence] = rankedPair (FrameKeyModel::probabilities (*frameScores));
         auto frameResult = describe (frameKey, frameConfidence);
+        const auto alternative = describe (runnerUp, 0.0);
+        frameResult.runnerUpFullName = alternative.fullName;
+        frameResult.runnerUpShortName = alternative.shortName;
+        frameResult.notSure = frameConfidence < notSureThreshold;
         fillPitchEnergy (frameResult);
         return frameResult;
     }
@@ -411,13 +415,20 @@ std::array<double, 24> KeyDetector::modelProbabilities (const std::vector<std::a
 // First index wins ties, matching KeyModel.swift.
 std::pair<int, double> KeyDetector::rankedModel (const std::array<double, 24>& probabilities)
 {
+    const auto [best, second, margin] = rankedPair (probabilities);
+    juce::ignoreUnused (second);
+    return { best, margin };
+}
+
+std::tuple<int, int, double> KeyDetector::rankedPair (const std::array<double, 24>& probabilities)
+{
     int best = 0, second = -1;
     for (int index = 1; index < 24; ++index)
     {
         if (probabilities[size_t (index)] > probabilities[size_t (best)]) { second = best; best = index; }
         else if (second < 0 || probabilities[size_t (index)] > probabilities[size_t (second)]) second = index;
     }
-    return { best, std::clamp (probabilities[size_t (best)] - probabilities[size_t (second)], 0.0, 1.0) };
+    return { best, second, std::clamp (probabilities[size_t (best)] - probabilities[size_t (second)], 0.0, 1.0) };
 }
 
 KeyDetector::KeyResult KeyDetector::describe (int key, double confidence)

@@ -5,6 +5,7 @@
 #include <array>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 
 // C++ port of the desktop engine's KeyDetector.swift (learned50 profiles, five 30-second
@@ -41,7 +42,13 @@ public:
         std::string camelot;
         double confidence = 0.0; // separation/agreement heuristic, not an accuracy probability
         std::array<double, 12> pitchEnergy {}; // C..B, RMS-weighted segment chroma, peak = 1 (as in the app)
+        // #0026, frame model only: runner-up key and the "not sure" flag (margin below notSureThreshold).
+        std::string runnerUpFullName, runnerUpShortName;
+        bool notSure = false;
     };
+
+    // Mirrors KeyAmbiguity.threshold in the app; fixed on exposed sets (#0026 ledger).
+    static constexpr double notSureThreshold = 0.08;
 
     // Returns nothing when the audio is too short, silent or non-finite.
     std::optional<KeyResult> detectKey (const std::vector<float>& audioSamples, double sampleRate, const AnalysisCancellation& cancelled = {}) const;
@@ -71,6 +78,8 @@ private:
     // Mirrors KeyModel.swift: 24 probabilities (majors then minors) from averaged semitone evidence.
     static std::array<double, 24> modelProbabilities (const std::vector<std::array<double, pitchFeatureBins>>& pitches);
     static std::pair<int, double> rankedModel (const std::array<double, 24>& probabilities);
+    // Best key, runner-up and their margin; first index wins ties (KeyDetector.rankedPair in Swift).
+    static std::tuple<int, int, double> rankedPair (const std::array<double, 24>& probabilities);
 
     Style style;
     Method method;

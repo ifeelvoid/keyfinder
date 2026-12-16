@@ -166,12 +166,14 @@ struct TrackAnalysis: Identifiable, Codable {
     var detectedCamelot: String?
     var detectedBPM: String?
     var analysisFingerprint: String?
+    /// #0026: one sentence when the key call is "not sure"; nil when sure or analysed before 3.4.
+    var keyNotSure: String?
 
     // App-only/transient state is never stored in the crate snapshot.
     enum CodingKeys: String, CodingKey {
         case id, fileName, filePath, key, camelotNotation, bpm, confidence, keyChanges
         case duration, cuePoints, tags, artist, title, genre, year, comment, energy
-        case beatGrid, timeSignature, detectedKey, detectedCamelot, detectedBPM, analysisFingerprint
+        case beatGrid, timeSignature, detectedKey, detectedCamelot, detectedBPM, analysisFingerprint, keyNotSure
     }
 
     // Beatgrid and phase data

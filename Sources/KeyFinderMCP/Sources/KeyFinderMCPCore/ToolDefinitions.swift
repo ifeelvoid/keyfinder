@@ -9,7 +9,7 @@ enum ToolDefinitions {
         let rootsNote = " Paths must be absolute (or start with ~) and inside: \(rootsDescription)."
         return [
             tool("analyze_track", "Analyze track",
-                 "Detect the musical key (with Camelot notation), BPM, confidence, energy level, duration and key changes of one audio file. Results are cached until the file changes." + rootsNote,
+                 "Detect the musical key (with Camelot notation), BPM, confidence, energy level, duration and key changes of one audio file. When the key call is uncertain, keyNotSure gives the likely alternative and the notes that would decide it; tell the user. Results are cached until the file changes." + rootsNote,
                  properties: ["path": string("Absolute path to an audio file (mp3, wav, m4a, flac, aiff, aac, caf).")],
                  required: ["path"]),
             tool("analyze_finder_selection", "Analyze Finder selection",

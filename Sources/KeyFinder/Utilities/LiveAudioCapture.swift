@@ -8,6 +8,8 @@ public class LiveAudioCapture: NSObject, ObservableObject {
     @Published public var currentKey: String = "--"
     @Published public var currentBPM: String = "--"
     @Published public var currentCamelot: String?
+    /// #0026: "Not sure · maybe Gm" while the live key call is not sure.
+    @Published public var currentKeyNote: String?
     @Published public var isCapturing: Bool = false
     /// Seconds heard since capture started or was reset.
     @Published public var capturedSeconds: Double = 0
@@ -192,6 +194,7 @@ public class LiveAudioCapture: NSObject, ObservableObject {
         currentKey = "--"
         currentBPM = "--"
         currentCamelot = nil
+        currentKeyNote = nil
         pitchEnergy = Array(repeating: 0, count: 12)
         capturedSeconds = 0
         isHeld = false
@@ -299,14 +302,15 @@ public class LiveAudioCapture: NSObject, ObservableObject {
             self.analysisTask = Task { [weak self] in
                 // A cancelled old session cannot share mutable detector state with the next.
                 let detector = KeyDetector.configured(for: KeyStyle.stored())
-                let key = try? await detector.detectKeyWithChanges(audioSamples: work.samples, sampleRate: work.sampleRate)
+                let reading = try? await detector.detectKeyReading(audioSamples: work.samples, sampleRate: work.sampleRate)
                 let evidence = try? await detector.collectTonalEvidence(audioSamples: work.samples, sampleRate: work.sampleRate)
                 let bpm = try? await BPMDetector().detectBPM(audioSamples: work.samples, sampleRate: work.sampleRate)
                 guard let self = self, self.analysisWindow.finish(work), !Task.isCancelled else { return }
                 self.analysisTask = nil
                 guard !self.isHeld else { return }
-                self.currentKey = key?.0.shortName ?? "--"
-                self.currentCamelot = key?.0.camelotNotation
+                self.currentKey = reading?.key.shortName ?? "--"
+                self.currentCamelot = reading?.key.camelotNotation
+                self.currentKeyNote = reading?.ambiguity.flatMap { $0.isNotSure ? "Not sure · maybe \($0.runnerUp.shortName)" : nil }
                 self.currentBPM = bpm.flatMap { $0 > 0 ? String(format: "%.1f", $0) : nil } ?? "--"
                 if let evidence { self.pitchEnergy = Self.averageChroma(evidence) }
             }

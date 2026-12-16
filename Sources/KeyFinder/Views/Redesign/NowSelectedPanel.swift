@@ -89,6 +89,13 @@ struct NowSelectedPanel: View {
             Text(Self.fullKeyName(track.key))
                 .font(.system(size: 11))
                 .foregroundColor(theme.secondaryTextColor)
+            if let note = track.keyNotSure {
+                Text(note)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(note)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kfCard(padding: 12)

@@ -87,6 +87,11 @@ KeyFinderAudioProcessorEditor::KeyFinderAudioProcessorEditor (KeyFinderAudioProc
     tempoAltLabel.setJustificationType (juce::Justification::centredLeft);
     tempoAltLabel.setBorderSize ({});
     addAndMakeVisible (tempoAltLabel);
+    keyAltLabel.setFont (KeyFinderTheme::mono (10.0f));
+    keyAltLabel.setColour (juce::Label::textColourId, KeyFinderTheme::secondary);
+    keyAltLabel.setJustificationType (juce::Justification::centredLeft);
+    keyAltLabel.setBorderSize ({});
+    addAndMakeVisible (keyAltLabel);
     statusLabel.setJustificationType (juce::Justification::centredLeft);
 
     // FILE tab controls - drop zone for files
@@ -165,6 +170,7 @@ void KeyFinderAudioProcessorEditor::updateTabVisibility()
     camelotLabel.setVisible (activeTab != EXPORT);
     bpmLabel.setVisible (activeTab != EXPORT);
     tempoAltLabel.setVisible (activeTab != EXPORT);
+    keyAltLabel.setVisible (activeTab != EXPORT);
 
     exportFormatCombo.setVisible (activeTab == EXPORT);
     exportButton.setVisible (activeTab == EXPORT);
@@ -329,6 +335,7 @@ void KeyFinderAudioProcessorEditor::resized()
         camelotLabel.setBounds (camelotPill);
         bpmLabel.setBounds (252, 194, 136, 40);
         tempoAltLabel.setBounds (254, 236, 134, 14);
+        keyAltLabel.setBounds (24, 220, 216, 14);
         energyArea = { 24, 278, width - 48, 128 };
         holdButton.setBounds (24, 448, (width - 60) / 2, 44);
         resetButton.setBounds (holdButton.getRight() + 12, 448, (width - 60) / 2, 44);
@@ -343,6 +350,7 @@ void KeyFinderAudioProcessorEditor::resized()
         camelotLabel.setBounds (camelotPill);
         bpmLabel.setBounds (252, 322, 136, 34);
         tempoAltLabel.setBounds (254, 355, 134, 12); // clears the PITCH ENERGY header at y 368
+        keyAltLabel.setBounds (24, 330, 216, 12);
         energyArea = { 24, 386, width - 48, 92 };
         statusLabel.setBounds (38, 488, width - 62, 20);
     }
@@ -367,6 +375,10 @@ void KeyFinderAudioProcessorEditor::timerCallback()
         camelotLabel.setText (snapshot.complete() ? snapshot.camelot : placeholder, juce::dontSendNotification);
         bpmLabel.setText (snapshot.complete() ? juce::String (snapshot.bpm, 1) : placeholder, juce::dontSendNotification);
         tempoAltLabel.setText (snapshot.complete() ? tempoAlternate (snapshot.bpm) : juce::String(), juce::dontSendNotification);
+        const juce::String dotSep { juce::CharPointer_UTF8 (" \xc2\xb7 ") };
+        keyAltLabel.setText (snapshot.complete() && snapshot.runnerUp.isNotEmpty()
+                                 ? "NOT SURE" + dotSep + "maybe " + snapshot.runnerUp : juce::String(),
+                             juce::dontSendNotification);
         keyLabel.setColour (juce::Label::textColourId,
                             KeyFinderTheme::text.withAlpha (snapshot.complete() ? 1.0f : 0.2f));
         const auto tint = snapshot.complete() ? KeyFinderTheme::camelotColour (snapshot.camelot) : KeyFinderTheme::tertiary;

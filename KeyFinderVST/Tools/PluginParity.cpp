@@ -50,7 +50,9 @@ int main (int argc, char* argv[])
         const auto key = keys.detectKey (*audio, AnalysisAudio::analysisRate);
         const double bpm = tempo.detectBPM (*audio, AnalysisAudio::analysisRate);
         std::cout << line << '\t' << (key ? key->fullName : "") << '\t' << (key ? key->camelot : "")
-                  << '\t' << bpm << '\t' << (key ? "" : "no-key") << '\n' << std::flush;
+                  << '\t' << bpm << '\t' << (key ? "" : "no-key")
+                  << '\t' << (key ? key->runnerUpFullName : "") << '\t' << (key && key->notSure ? "not-sure" : "")
+                  << '\n' << std::flush;
     }
     return 0;
 }

@@ -220,6 +220,7 @@ void KeyFinderAudioProcessor::analyze (std::vector<float> mono, AnalysisSource s
     result.camelot = key->camelot;
     result.bpm = bpm;
     result.pitchEnergy = key->pitchEnergy;
+    result.runnerUp = key->notSure ? juce::String (key->runnerUpShortName) : juce::String();
     result.status = AnalysisStatus::Complete;
 }
 

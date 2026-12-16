@@ -68,6 +68,11 @@ struct LiveScreen: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     .accessibilityLabel("Key \(NowSelectedPanel.fullKeyName(capture.currentKey))")
+                // Fixed height so the layout does not jump when the note comes and goes.
+                Text(capture.currentKeyNote ?? " ")
+                    .font(.system(size: compact ? 13 : 15, weight: .medium))
+                    .foregroundColor(.orange)
+                    .accessibilityHidden(capture.currentKeyNote == nil)
             }
             VStack(alignment: .leading, spacing: compact ? 14 : 22) {
                 Text(KF.display(capture.currentCamelot))

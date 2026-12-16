@@ -187,7 +187,7 @@ enum FrameKeyModel {
 extension KeyDetector {
     /// Nil when the audio is not at 22,050 Hz or is shorter than one analysis frame; the caller falls back to M.
     func frameModelDetection(audioSamples: [Float], sampleRate: Double) throws
-        -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)])? {
+        -> (MusicalKey, Double, [(TimeInterval, MusicalKey, Double)], KeyAmbiguity)? {
         guard sampleRate == FrameKeyModel.sampleRate,
               let (input, frames) = try FrameKeyModel.spectra(audioSamples) else { return nil }
         // Key changes reuse the detector's 30 s windows, restricted to the analysed first 180 s.
@@ -199,7 +199,10 @@ extension KeyDetector {
         }
         try Task.checkCancellation()
         let scores = FrameKeyModel.ensembleScores(input: input, frames: frames, ranges: [0..<frames] + windows)
-        let (key, confidence) = Self.ranked(FrameKeyModel.probabilities(scores[0]))
+        let (key, runnerUp, confidence) = Self.rankedPair(FrameKeyModel.probabilities(scores[0]))
+        let profile = KeyAmbiguity.pitchProfile(values: input, frames: frames)
+        let ambiguity = KeyAmbiguity(runnerUp: runnerUp, margin: confidence,
+                                     decidingNotes: KeyAmbiguity.decidingNotes(key, runnerUp, profile: profile))
         var changes: [(TimeInterval, MusicalKey, Double)] = []
         for (window, summed) in zip(windows, scores.dropFirst()) {
             let (winner, certainty) = Self.ranked(FrameKeyModel.probabilities(summed))
@@ -207,6 +210,6 @@ extension KeyDetector {
                 changes.append((Double(window.lowerBound * FrameKeyModel.hop) / FrameKeyModel.sampleRate, winner, certainty))
             }
         }
-        return (key, confidence, changes)
+        return (key, confidence, changes, ambiguity)
     }
 }

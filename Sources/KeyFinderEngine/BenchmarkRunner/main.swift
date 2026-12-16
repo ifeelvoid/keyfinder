@@ -33,6 +33,10 @@ struct Measurement: Codable {
     let elapsedSeconds: Double
     let error: String?
     let tonalEvidence: [KeyDetector.TonalSegment]?
+    /// #0026: runner-up key and "not sure" flag (frame model only).
+    var runnerUpKey: String? = nil
+    var notSure: Bool? = nil
+    var ambiguitySummary: String? = nil
 }
 struct RunInfo: Codable {
     let startedAt: String
@@ -436,13 +440,15 @@ do {
                 let duration: Double
                 let bpm: Double?
                 var tonalEvidence: [KeyDetector.TonalSegment]?
+                var ambiguity: KeyAmbiguity?
                 if keyOnly {
                     let decoded = try AudioProcessor().readAnalysisAudio(at: file)
                     let limit = maxSeconds.map { Int($0 * decoded.sampleRate) } ?? decoded.samples.count
                     let audio = (samples: Array(decoded.samples.prefix(limit)), sampleRate: decoded.sampleRate,
                                  duration: decoded.duration)
-                    (key, confidence) = try await makeDetector().detectKeyWithConfidence(
+                    let reading = try await makeDetector().detectKeyReading(
                         audioSamples: audio.samples, sampleRate: audio.sampleRate)
+                    (key, confidence, ambiguity) = (reading.key, reading.confidence, reading.ambiguity)
                     if exportFeatures {
                         tonalEvidence = try await makeDetector().collectTonalEvidence(
                             audioSamples: audio.samples, sampleRate: audio.sampleRate)
@@ -453,6 +459,7 @@ do {
                     let result = try await AudioProcessor().analyzeAudioFile(at: file)
                     key = result.key
                     confidence = result.confidence
+                    ambiguity = result.keyAmbiguity
                     duration = result.duration
                     bpm = result.bpm
                 }
@@ -461,7 +468,9 @@ do {
                 results.append(Measurement(id: candidate.id, relativePath: candidate.relativePath, audioSHA256: before,
                     sourceUnchanged: unchanged, key: key.rawValue, camelot: key.camelotNotation,
                     bpm: bpm, heuristicConfidence: confidence, duration: duration,
-                    elapsedSeconds: Date().timeIntervalSince(started), error: nil, tonalEvidence: tonalEvidence))
+                    elapsedSeconds: Date().timeIntervalSince(started), error: nil, tonalEvidence: tonalEvidence,
+                    runnerUpKey: ambiguity?.runnerUp.rawValue, notSure: ambiguity?.isNotSure,
+                    ambiguitySummary: ambiguity?.summary(for: key)))
             } catch {
                 if let before { unchanged = (try? fileDigest(file)) == before }
                 results.append(Measurement(id: candidate.id, relativePath: candidate.relativePath, audioSHA256: before,

@@ -340,6 +340,10 @@ void checkFrameModel()
         const std::string expected = std::string (names[key % 12]) + (key < 12 ? " Major" : " Minor");
         require (result.has_value() && result->fullName == expected, "frame model must read every major and minor triad");
         require (result->confidence >= 0 && result->confidence <= 1, "frame confidence must stay within 0...1");
+        require (! result->runnerUpFullName.empty() && result->runnerUpFullName != result->fullName,
+                 "frame model must report a different runner-up key");
+        require (result->notSure == (result->confidence < KeyDetector::notSureThreshold),
+                 "not-sure flag must follow the frozen #0026 threshold");
     }
     std::vector<float> audio (22050 * 4);
     for (size_t i = 0; i < audio.size(); ++i)
@@ -350,6 +354,7 @@ void checkFrameModel()
     require (! FrameKeyModel::ensembleScores (shortAudio, 22050).has_value(), "frame model must defer to M below one frame");
     const auto fallback = detector.detectKey (shortAudio, 22050);
     require (fallback.has_value() && fallback->fullName == "C Major", "short audio must still get a key from the fallback");
+    require (fallback->runnerUpFullName.empty() && ! fallback->notSure, "fallback paths carry no #0026 runner-up");
 }
 
 int main()
@@ -373,7 +378,7 @@ int main()
         checkKeyStyle();
         checkFrameModel();
         directory.deleteRecursively();
-        std::cout << "PASS: native file drops, mixed drags, tab layout, file errors, continuous listening (silence skipped, hold, reset, rate change), pass-through, source isolation, cooperative cancellation, worker teardown, key style toggle/state, frame key model (24 triads, fallbacks)\n";
+        std::cout << "PASS: native file drops, mixed drags, tab layout, file errors, continuous listening (silence skipped, hold, reset, rate change), pass-through, source isolation, cooperative cancellation, worker teardown, key style toggle/state, frame key model (24 triads, runner-up and not-sure flag, fallbacks)\n";
         return 0;
     }
     catch (const std::exception& error)

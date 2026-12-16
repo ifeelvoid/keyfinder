@@ -68,6 +68,7 @@ public:
         juce::String key, camelot, error, filePath;
         double bpm = 0.0;
         std::array<double, 12> pitchEnergy {};
+        juce::String runnerUp; // short name, set only when the key call is "not sure" (#0026)
         bool complete() const { return status == AnalysisStatus::Complete; }
     };
 
