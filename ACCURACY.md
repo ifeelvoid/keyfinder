@@ -4,18 +4,39 @@ KeyFinder 3.0 has no verified head-to-head accuracy result against Mixed In Key.
 The old 90–95% claims and 100-track comparison table lacked a reproducible corpus,
 labels or saved outputs in this repository. They are withdrawn pending evidence.
 
-## Current key results (3.3.2)
+## Current key results (3.4.0, same key model as 3.3.2)
 
-| Test set | 3.3.2 | How the keys were labelled | Earlier use |
+| Test set | 3.4.0 | How the keys were labelled | Earlier use |
 |---|---:|---|---|
+| GTZAN, 823 clips, nine genres (#0025) | 517 (62.8%) | Checked by people | First use, locked before scoring |
+| GTZAN hip-hop clips (79) | 33 (41.8%) | Checked by people | Same run |
 | GiantSteps-MTG test half, 493 EDM tracks | 325 (65.9%) | Checked by people | Scored in many earlier runs |
 | 126 hip-hop catalog songs | 102 (81.0%) | 121 where two other detectors agreed, 5 from file names | Third use |
 | 259 type beats | 145 (56.0%) | File names: key of the sample used, or a Tunebat scan | Used during development |
 
-Only the first row measures accuracy against keys checked by people, and it is all EDM. The
-other two measure agreement with other detectors or sample labels. There is no hip-hop test
-with human-checked keys yet; a new locked test set is being built (brief #0025). There is no
-Mixed In Key comparison and no parity claim.
+The first three rows measure accuracy against keys checked by people. GTZAN clips are 30
+seconds long and mostly older recordings; its blues labels are almost all minor, one pair of
+identical clips carries two different labels, and some songs and artists repeat across clips
+(exact repeats were removed). The last two rows measure agreement with other detectors or
+sample labels. There is no Mixed In Key comparison and no parity claim.
+
+## "Not sure" flag (3.4.0, brief #0026)
+
+A key is marked "not sure" when the model's top two keys are within 0.08 in probability. The
+threshold was fixed on the already-used sets above, before GTZAN was scored, and checked once
+on GTZAN:
+
+| GTZAN | Sure, exact | Not sure, exact | Not sure, right key among the two shown |
+|---|---|---|---|
+| All 823 | 443/625 (70.9%) | 74/198 (37.4%) | 133/198 (67.2%) |
+| Hip-hop 79 | 23/42 (54.8%) | 10/37 (27.0%) | 19/37 (51.4%) |
+
+- The difference between sure and not-sure calls is large and not chance (Fisher p < 0.001;
+  hip-hop p = 0.022).
+- The brief also asked for the right key to be among the two shown in at least 70% of flagged
+  calls. That failed (67.2%; hip-hop 51.4%), so the app says "maybe" and does not claim the
+  answer is one of the two.
+- Isolated vocals (a cappella) were not tested.
 
 
 ## Public EDM challenge (2026-10-12)

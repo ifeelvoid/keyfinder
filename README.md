@@ -17,6 +17,19 @@ https://github.com/user-attachments/assets/392c76a8-d702-43f6-81ab-cc60a1e6103c
 
 <p align="center"><sub>The desktop app (top) and the VST3 / AU plug-in (bottom), shown with synthetic demo tracks.</sub></p>
 
+## What's new in 3.4
+
+- **KeyFinder tells you when it isn't sure.** When the top two keys are close, the app, the
+  LIVE screen, the VST3 / AU plug-in and the AI-assistant answers mark the key "not sure" and
+  show the next guess, for example "Not sure: C minor (maybe G minor)". The app also names the
+  notes that would decide between the two and how clearly they are heard.
+- Tested once on 823 public clips whose keys were checked by people (GTZAN, nine genres): keys
+  it was sure of were right 71% of the time, keys it flagged 37% (hip-hop clips: 55% vs 27%,
+  79 clips). When it flags a key, the right one is among its two guesses about two times in
+  three, so treat the second guess as a hint, not an answer.
+- The main key is unchanged from 3.3.2. Tracks already in your library get the note when you
+  analyze them again.
+
 ## What's new in 3.3
 
 - **Better key detection for hip-hop and trap.** The app, the AI-assistant tools and (since
