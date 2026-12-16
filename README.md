@@ -19,21 +19,26 @@ https://github.com/user-attachments/assets/392c76a8-d702-43f6-81ab-cc60a1e6103c
 
 ## What's new in 3.3
 
-- **Better key detection for hip-hop and trap.** The app and the AI-assistant tools use a
-  new, larger key model trained partly on producer sample-pack loops. On 126 catalog songs
-  it had never seen, it scored 82.5% exact keys, up from 69.8%, and it is about twice as
-  fast. Most of those labels are agreement between two other detectors, so read the limits
-  in [ACCURACY.md](ACCURACY.md). Since 3.3.1 the VST3 / AU plug-in uses the same model.
-- **3.3.2:** the key model was trained again without loops from Splice packs, because
-  Splice's terms do not allow its sounds as AI training material. On the same 126 songs it
-  scores 81.0% (two songs fewer); the other test sets are level or slightly better.
+- **Better key detection for hip-hop and trap.** The app, the AI-assistant tools and (since
+  3.3.1) the VST3 / AU plug-in use a new, larger key model trained partly on producer
+  sample-pack loops. It is about twice as fast. Measured with 3.3.2 on songs it was not
+  trained on:
+  - 65.9% exact keys on 493 EDM tracks whose keys were checked by people (GiantSteps-MTG
+    test half; previous model 57.0%).
+  - Hip-hop has no human-checked test yet. On 126 catalog songs where two other detectors
+    agreed, it matches 81.0% (previous 69.8%). On 259 type beats it matches the file-name
+    key 56.0% (previous 46.3%); those keys came from the samples used or from another key
+    detector. Both are agreement, not accuracy.
+- **3.3.2** trains the model again without loops from Splice packs, because Splice's terms
+  do not allow its sounds as AI training material.
+- Full results and limits: [ACCURACY.md](ACCURACY.md).
 - Tracks already in your library keep their old key until you analyze them again.
 
 ## What's new in 3.0
 
 - **New key model.** KeyFinder now detects keys with its own small trained model
-  instead of fixed templates. On fresh EDM test recordings it scores 57% exact keys,
-  up from 41% for the previous detector.
+  instead of fixed templates. On 493 human-labelled EDM test recordings (GiantSteps-MTG)
+  it scored 57% exact keys, up from 41% for the previous detector.
 - **New tempo detector.** Reads bar-level rhythm rather than single beats, which fixes
   most half-time and 2/3 errors on hip-hop and trap. The other octave is always shown
   as a Half-time / Double-time alternative.

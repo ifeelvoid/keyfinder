@@ -60,12 +60,12 @@ struct HelpView: View {
                     FeatureItem(
                         icon: "music.note",
                         title: "Musical Key Detection",
-                        description: "Advanced Krumhansl-Schmuckler algorithm with chord progression analysis"
+                        description: "Trained key model; results and limits in ACCURACY.md"
                     )
                     FeatureItem(
                         icon: "metronome",
                         title: "BPM Detection",
-                        description: "Accurate tempo detection for DJ mixing"
+                        description: "Tempo detection built for 4/4 hip-hop, trap and EDM"
                     )
                     FeatureItem(
                         icon: "waveform.path",

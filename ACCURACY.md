@@ -4,6 +4,19 @@ KeyFinder 3.0 has no verified head-to-head accuracy result against Mixed In Key.
 The old 90–95% claims and 100-track comparison table lacked a reproducible corpus,
 labels or saved outputs in this repository. They are withdrawn pending evidence.
 
+## Current key results (3.3.2)
+
+| Test set | 3.3.2 | How the keys were labelled | Earlier use |
+|---|---:|---|---|
+| GiantSteps-MTG test half, 493 EDM tracks | 325 (65.9%) | Checked by people | Scored in many earlier runs |
+| 126 hip-hop catalog songs | 102 (81.0%) | 121 where two other detectors agreed, 5 from file names | Third use |
+| 259 type beats | 145 (56.0%) | File names: key of the sample used, or a Tunebat scan | Used during development |
+
+Only the first row measures accuracy against keys checked by people, and it is all EDM. The
+other two measure agreement with other detectors or sample labels. There is no hip-hop test
+with human-checked keys yet; a new locked test set is being built (brief #0025). There is no
+Mixed In Key comparison and no parity claim.
+
 
 ## Public EDM challenge (2026-10-12)
 
@@ -155,8 +168,8 @@ Splice metadata, so packs were identified by folder name.
 
 | Exact keys | Previous model (M) | T144cP (3.3.0–3.3.1) | T144cQ |
 |---|---:|---:|---:|
-| 126 never-used catalog songs (primary) | 88 (69.8%) | 104 (82.5%) | **102 (81.0%)** |
-| 259 type beats with producer keys | 120 (46.3%) | 144 (55.6%) | **145 (56.0%)** |
+| 126 catalog songs, agreement labels (primary) | 88 (69.8%) | 104 (82.5%) | **102 (81.0%)** |
+| 259 type beats, file-name keys | 120 (46.3%) | 144 (55.6%) | **145 (56.0%)** |
 | GiantSteps-MTG test half (493) | 281 (57.0%) | 321 (65.1%) | **325 (65.9%)** |
 
 - Primary set vs M: 20 gains, 6 losses (p = 0.0094). Against T144cP: 0 gains, 2 losses; the
@@ -178,8 +191,8 @@ for training.
 
 | Exact keys | Previous model (M) | T144cP |
 |---|---:|---:|
-| 126 never-used catalog songs (primary) | 88 (69.8%) | **104 (82.5%)** |
-| 259 type beats with producer keys | 120 (46.3%) | **144 (55.6%)** |
+| 126 catalog songs, agreement labels (primary) | 88 (69.8%) | **104 (82.5%)** |
+| 259 type beats, file-name keys | 120 (46.3%) | **144 (55.6%)** |
 | GiantSteps-MTG test half (493) | 281 (57.0%) | **321 (65.1%)** |
 
 - Primary set: 21 gains, 5 losses (sign test p = 0.0025).
@@ -187,6 +200,9 @@ for training.
   Essentia bgate and madmom gave the same key, so they are agreement labels, not verified
   truth. This set had also been used once before, to test an earlier candidate.
 - The 259 type beats were used during development, so their result is not a clean test.
+- The type-beat keys in the file names came from the key of the sample used or from a Tunebat
+  scan, not from listening (corrected 2026-12-09). The same applies to the 5 producer labels in
+  the primary set. These results are agreement, not accuracy.
 - Key analysis on Apple Silicon takes a median 0.17 s per song (M: 0.35 s), decoding included.
   Intel speed is not measured.
 - The 3.3.0 VST3 / AU plug-in still uses model M. The plug-in source now has a C++ copy of the
